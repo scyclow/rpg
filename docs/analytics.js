@@ -89,6 +89,8 @@ function getStateSnapshot() {
       exchangePremium: ms.userData?.[1]?.exchangePremium,
       rentBalance: gs.rentBalance,
       factoryReset: gs.factoryReset,
+      mazeEnteredTime: gs.mazeEnteredTime,
+      elevatorReachedTime: gs.elevatorReachedTime,
     },
     IRL_STATE: {
       history: irls?.history?.reverse()?.slice?.(0, 10),

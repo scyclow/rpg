@@ -158,9 +158,16 @@
   import {logoSVG, mazeMapA, mazeMapB, mazeMapC, mazeMapD, mazeMapE} from './svgs.js'
   import {clearLocalStorage, completeGame, achievement, achievements} from './achievements.js'
 
-  import {setupAnalytics} from './analytics.js'
+  import {setupAnalytics, postSnapshot, ENV} from './analytics.js'
 
   setupAnalytics()
+
+  // Records in-game time (ms) the first time a milestone is hit, and reports it right away
+  function trackMilestone(key) {
+    if (globalState[key]) return
+    globalState[key] = globalState.secondsPassed * 1000
+    if (ENV === 'prod') postSnapshot().catch(console.log)
+  }
 
 
 
@@ -2181,6 +2188,7 @@
       {
         before() {
           globalState.location = 'maze'
+          trackMilestone('mazeEnteredTime')
           $consoleTemperature.innerHTML = ''
           $consoleTime.innerHTML = ''
         },
@@ -2298,6 +2306,7 @@
     enterElevator1: {
       before({ ctx }) {
         globalState.location = 'elevator'
+        trackMilestone('elevatorReachedTime')
         setColors('#fff', '#000')
 
         // if (tmp.src1 && tmp.src2) {

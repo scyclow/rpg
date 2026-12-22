@@ -38,9 +38,15 @@ const state = persist('__ACHIEVEMENTS', {
 
 export const achievements = state
 
+// Steam achievement API names match the keys above. window.steam only exists in the Electron build
+function syncSteamAchievement(key) {
+  if (state[key]?.status) window.steam?.activateAchievement(key)
+}
+
 export function achievement(key, value) {
   if (arguments.length > 1) {
     state[key].status = value
+    syncSteamAchievement(key)
   }
 
   console.log(`${state[key].name}: Unlocked!`)
@@ -56,6 +62,7 @@ export function completeGame(key, time) {
   if (entry.bestTime == null || time < entry.bestTime) {
     entry.bestTime = time
   }
+  syncSteamAchievement(key)
 }
 
 export function clearLocalStorage() {
@@ -91,7 +98,10 @@ function retroDeduce() {
     const users = Object.values(mobileState.userData)
 
     if (users.some(u => u?.previouslyDialedUnlocked)) achievement('premiumPhone', true)
-    if (users.some(u => u?.toastrLoggedIn)) achievement('toastrLogin', true)
+    // Profile 0 starts out logged in to Toastr, so only count logins on other profiles
+    if (Object.entries(mobileState.userData).some(([id, u]) => id !== '0' && u?.toastrLoggedIn)) {
+      achievement('toastrLogin', true)
+    }
     if (users.some(u => u?.virusL3)) achievement('scanViruses', true)
 
     if (users.some(u => new Set((u?.keyPairs || []).map(k => k.securityKey)).size >= 10)) {
@@ -122,6 +132,9 @@ function retroDeduce() {
 }
 
 retroDeduce()
+
+// Catch up on anything unlocked before Steam was connected
+Object.keys(state).forEach(syncSteamAchievement)
 
 window.__achievements = state
 window.clearLocalStorage = clearLocalStorage
